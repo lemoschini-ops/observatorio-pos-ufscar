@@ -23,15 +23,24 @@ let memo = new Map();
 
 // ------------------------------------------------------------ carga de dados
 const decod = ({ cols, dict, rows }) => rows.map(r => { const o = {}; cols.forEach((c, i) => o[c] = dict?.[c] ? dict[c][r[i]] : r[i]); return o; });
+// os dados ficam em data/, ao lado do app.js (vale mesmo se a página for aberta por outro endereço ou sem a barra final)
+const BASE_DADOS = new URL("data/", document.currentScript?.src || location.href);
+async function lerJSON(n, opc) {
+  const url = new URL(`${n}.json`, BASE_DADOS);
+  let r;
+  try { r = await fetch(url, opc); } catch (e) { throw new Error(location.protocol === "file:" ? "o painel foi aberto direto do arquivo; publique a pasta site/ ou rode “py -m http.server 8780 --directory site”" : `sem conexão ao buscar ${n}.json`); }
+  const txt = await r.text();
+  if (!r.ok || /^\s*</.test(txt)) throw new Error(`o arquivo data/${n}.json não foi encontrado em ${url.origin}${url.pathname.replace(/[^/]+$/, "")} (HTTP ${r.status}). Publique a pasta site/ inteira, incluindo site/data/`);
+  return JSON.parse(txt);
+}
+const lerOpcional = (n, opc) => lerJSON(n, opc).catch(e => { console.warn("Dado opcional indisponível:", e.message); return null; });
 async function carregar() {
-  const j = n => fetch(`data/${n}.json`).then(r => r.json());
+  const j = n => lerJSON(n);
   const cubos = ["prog", "disc_a", "disc_b", "doc_a", "doc_b"];
   const [meta, ies, serie, prog, q, ...c] = await Promise.all([j("meta"), j("ies"), j("prog_series"), j("ufscar_programas"), j("quadrienal"), ...cubos.map(j)]);
   cubos.forEach((n, i) => { const rs = decod(c[i]); Y[n] = {}; rs.forEach(r => (Y[n][r.ano] ??= []).push(r)); });
   Object.assign(D, { meta, ies, serie, prog });
-  D.status = await fetch("data/status.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
-  D.sites = await fetch("data/ppg_sites.json").then(r => r.ok ? r.json() : null).catch(() => null);
-  D.lato = await fetch("data/lato_sensu.json").then(r => r.ok ? r.json() : null).catch(() => null);
+  [D.status, D.sites, D.lato] = await Promise.all([lerOpcional("status", { cache: "no-store" }), lerOpcional("ppg_sites"), lerOpcional("lato_sensu")]);
   D.qinfo = q; D.q = q.rows.map(r => Object.fromEntries(q.cols.map((c, i) => [c, r[i]]))); D.redeAssoc = new Set(prog.filter(p => p.rede && p.papel === "associada").map(p => p.cod));
   D.q.forEach(r => r.redeU = D.redeAssoc.has(r.cod)); D.qmap = Object.fromEntries(D.q.map(r => [r.cod, r]));
   ANOS = meta.anos; S.ano = S.a1 = ANOS.at(-1); S.a0 = ANOS[0];
