@@ -47,7 +47,7 @@ e gera `site/data/quadrienal.json`, cruzando pelo código do programa com a base
 ## Verificação automática de atualizações
 - `py etl/verificar.py` consulta o portal de dados abertos (novo ano-base ou arquivos revisados de Programas, Discentes e Docentes) e a página da Quadrienal, e grava `site/data/status.json`. O painel mostra um aviso quando há novidade e a data da última verificação.
 - `py etl/atualizar.py` verifica e, se houver novidade, baixa só os arquivos novos e regera os dados (códigos de saída: 0 nada novo, 10 atualizado, 1 erro).
-- Agendamento: `.github/workflows/atualizar.yml` (GitHub Actions, toda segunda-feira, faz commit dos dados) ou `etl/agendar_windows.ps1` (Agendador de Tarefas do Windows).
+- Agendamento: `.github/workflows/atualizar.yml` (GitHub Actions, toda segunda-feira às 06h de Brasília, faz commit dos dados e dispara a publicação no Pages) ou `etl/agendar_windows.ps1` (Agendador de Tarefas do Windows). Para rodar na hora: aba **Actions** > *Verificar atualizações da CAPES* > **Run workflow** (a opção *forcar* regera tudo mesmo sem novidade). As dependências do ETL estão em `etl/requirements.txt`; o cache de agregados (`etl/cache`) é guardado entre execuções.
 - O estado já incorporado fica em `etl/estado.json`, registrado ao fim de cada atualização.
 
 ## Identidade visual
