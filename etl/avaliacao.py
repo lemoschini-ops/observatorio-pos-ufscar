@@ -53,7 +53,7 @@ def main():
     d["cod"] = d["cod"].astype(str).str.extract(r"(\d+P\d+)")[0]
     d = d.dropna(subset=["cod"])
 
-    rec = json.loads((b.CACHE / "recursos.json").read_text(encoding="utf-8"))
+    rec = b.recursos()   # lista os arquivos da CAPES (usa o cache etl/cache/recursos.json ou consulta o portal)
     ref = [r for r in rec["prog"] if "2024" in r["name"]][0]
     base = {x["CD_PROGRAMA_IES"]: x for x in b.linhas_csv(ref["url"])}
 

@@ -53,11 +53,15 @@ def quadrienal():
     r.raise_for_status()
     links = sorted(set(re.findall(r'href="([^"]+\.xlsx[^"]*)"', r.text)))
     mod = (re.search(r"Modificado em (\d\d/\d\d/\d{4} \d\d:\d\d)", r.text) or [None, ""])[1]
-    etag = ""
-    if links:
-        h = requests.head("https://www.gov.br" + links[0], headers=b.HEADERS, timeout=60, allow_redirects=True)
-        etag = h.headers.get("etag", "") + h.headers.get("content-length", "")
-    return {"links": links, "pagina_modificada": mod, "assinatura": hashlib.md5((",".join(links) + etag).encode()).hexdigest()}
+    # assinatura pelo conteúdo das planilhas (o ETag do gov.br muda sem que o arquivo mude, o que gerava alarme falso)
+    conteudo = hashlib.md5()
+    for l in links:
+        a = requests.get("https://www.gov.br" + l, headers=b.HEADERS, timeout=120)
+        a.raise_for_status()
+        conteudo.update(hashlib.md5(a.content).digest())
+    conteudo = conteudo.hexdigest()
+    return {"links": links, "pagina_modificada": mod, "conteudo": conteudo,
+            "assinatura": hashlib.md5((",".join(links) + conteudo).encode()).hexdigest()}
 
 
 def estado_remoto():
@@ -85,7 +89,8 @@ def comparar(remoto, base):
         fontes.append({"id": k, "nome": f"{nome} da pós-graduação (dados abertos)", "situacao": sit, "detalhe": det,
                        "ultimo_ano": r["ultimo_ano"], "url": "https://dadosabertos.capes.gov.br/"})
     q, qa = remoto["quadrienal"], (base or {}).get("quadrienal")
-    if qa and qa["assinatura"] != q["assinatura"]:
+    # estados antigos (sem "conteudo") comparam só os links; os novos comparam links e conteúdo das planilhas
+    if qa and (qa.get("links") != q["links"] or qa.get("conteudo", q["conteudo"]) != q["conteudo"]):
         sit, det = "novo", "A planilha ou a página do resultado da Quadrienal mudou (pode haver resultado pós-recursos)."
     else:
         sit, det = "em_dia", f"Página modificada em {q['pagina_modificada'] or 'data não informada'}."

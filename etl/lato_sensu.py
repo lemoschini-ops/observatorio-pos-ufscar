@@ -53,7 +53,7 @@ def main():
             break
         skip += 1000
     cursos = [{
-        "cod": num(r.get("COD_DA_ESPECIALIZACAO")), "nome": (r.get("NOME_ESPECIALIZACAO") or "").strip(),
+        "cod": num(r.get("COD_DA_ESPECIALIZACAO")), "nome": " ".join((r.get("NOME_ESPECIALIZACAO") or "").replace("\x96", "–").replace("\x97", "—").split()),
         "area": (r.get("OCDE_CINE") or "").strip() or "Não informada", "modalidade": r.get("MODALIDADE"),
         "campus": r.get("MUNICIPIO"), "uf": r.get("UF"), "sit": r.get("SITUACAO"),
         "vagas": num(r.get("VAGAS")), "ch": num(r.get("CARGA_HORARIA")), "dur": num(r.get("DURACAO_MESES")),

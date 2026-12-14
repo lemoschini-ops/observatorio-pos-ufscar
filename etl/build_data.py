@@ -113,6 +113,7 @@ def recursos():
                 if r["format"] == "CSV":
                     out[base].append({"id": r["id"], "name": r["name"], "url": r["url"]})
         print(base, len(out[base]), "arquivos CSV", flush=True)
+    f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(out, indent=1), encoding="utf-8")
     return out
 
